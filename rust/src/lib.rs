@@ -12,11 +12,12 @@ unsafe extern "C" {
     fn lv_timer_handler() -> u32;
 }
 
-fn lvgl_tick(task_id: workq::TaskId) {
+fn lvgl_tick(_task_id: workq::TaskId) {
     unsafe {
         lv_timer_handler();
     }
-    workq::restart(task_id, Duration::from_millis(5), lvgl_tick);
+    // This entry has already run, so there is nothing to cancel: re-arm with `submit`.
+    workq::submit(Duration::from_millis(5), lvgl_tick);
 }
 
 const APP_NONE: i32 = -1;
