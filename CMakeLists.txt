@@ -237,7 +237,7 @@ if(EXISTS "${PROFILES_SRC}")
     add_dependencies(rustapp profiles_jkv)
 endif()
 
-add_executable(screen_desktop src/main.c src/lv_fs_j_register.c src/jb_kbd_shim.c)
+add_executable(screen_desktop src/main.c src/lv_fs_j_register.c src/jb_kbd_shim.c src/jb_audio_shim.c)
 add_dependencies(screen_desktop rustapp lvgl)
 set_target_properties(screen_desktop PROPERTIES LINKER_LANGUAGE CXX)
 target_link_libraries(screen_desktop PRIVATE lvgl ${SDL2_TARGET} ${RUST_LIBRARY})

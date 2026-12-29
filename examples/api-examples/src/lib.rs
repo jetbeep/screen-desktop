@@ -152,6 +152,27 @@ fn on_get_settings_crc(_: Event) {
     });
 }
 
+fn on_play_audio(_: Event) {
+    set_status("Playing test.wav...");
+    executor::run(async {
+        // Relative to the main board audio directory: plays /lfs1/audio/test.wav.
+        // Volume is 1..=100; 0 selects the default.
+        match bus::audio_play("test.wav", 80).await {
+            Ok(()) => set_status("Playing test.wav"),
+            Err(error) => set_status(&format!("Play audio failed: {error}")),
+        }
+    });
+}
+
+fn on_stop_audio(_: Event) {
+    executor::run(async {
+        match bus::audio_stop().await {
+            Ok(()) => set_status("Audio stopped"),
+            Err(error) => set_status(&format!("Stop audio failed: {error}")),
+        }
+    });
+}
+
 fn on_exit(_: Event) {
     set_status("Exiting...");
     unsafe { rust_request_shutdown() };
@@ -213,7 +234,7 @@ pub unsafe fn app_main() {
     let content = Obj::new(&root);
     content
         .width(Size::Pct(100))
-        .height(Size::Px(248))
+        .height(Size::Px(308))
         .bg_opa(0)
         .border_width(0)
         .flex_row()
@@ -228,7 +249,7 @@ pub unsafe fn app_main() {
     let actions = Obj::new(&content);
     actions
         .width(Size::Px(504))
-        .height(Size::Px(232))
+        .height(Size::Px(292))
         .bg_opa(0)
         .border_width(0)
         .pad_all(0)
@@ -242,6 +263,8 @@ pub unsafe fn app_main() {
     add_button(&actions, "Launch service menu", on_service_menu, false);
     add_button(&actions, "Get battery percent", on_get_battery_percent, false);
     add_button(&actions, "Get settings CRC hash", on_get_settings_crc, false);
+    add_button(&actions, "Play audio", on_play_audio, false);
+    add_button(&actions, "Stop audio", on_stop_audio, false);
     add_button(&actions, "Exit", on_exit, false);
 
     let data = Label::new(&root);

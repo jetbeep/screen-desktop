@@ -6,6 +6,26 @@ under `fs/lfs1/app/`. The runtime filesystem is mounted as LVGL drive `J:`, so
 
 Run the commands below from the `screen-desktop` repository root.
 
+## Audio
+
+`bus::audio_play("test.wav", volume)` plays a file from the main board audio
+directory, `/lfs1/audio/`. On the desktop that is `fs/lfs1/audio/`, played
+through the default audio output. The main board accepts WAV files that are
+mono, 16 bit, 8-32 kHz, IMA-ADPCM (recommended, 4x smaller) or PCM.
+
+Generate the test sound, or convert any recording the same way:
+
+```sh
+ffmpeg -f lavfi -i "sine=frequency=660:duration=0.35" \
+  -f lavfi -i "sine=frequency=880:duration=0.35" \
+  -f lavfi -i "sine=frequency=1320:duration=0.8" \
+  -filter_complex "[0][1][2]concat=n=3:v=0:a=1,afade=t=out:st=1.2:d=0.3,volume=0.6" \
+  -ac 1 -ar 16000 -c:a adpcm_ima_wav \
+  examples/api-examples/fs/lfs1/audio/test.wav
+
+ffmpeg -i recording.mp3 -ac 1 -ar 16000 -c:a adpcm_ima_wav out.wav
+```
+
 ## JKV data
 
 Generate the binary data file and convert it back to readable JSON:

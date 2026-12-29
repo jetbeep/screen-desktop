@@ -10,6 +10,26 @@ mod heap_track;
 
 unsafe extern "C" {
     fn lv_timer_handler() -> u32;
+    // Implemented in src/jb_audio_shim.c on top of SDL audio.
+    fn jb_audio_shim_play(samples: *const i16, count: u32, sample_rate: u32) -> i32;
+    fn jb_audio_shim_stop();
+}
+
+/// Plays `bus::audio_play` files through the SDL audio device of this process.
+struct SdlAudioSink;
+
+impl jetbeep_core::audio_desktop::AudioSink for SdlAudioSink {
+    fn play(&self, samples: &[i16], sample_rate: u32) {
+        // SAFETY: SDL copies the samples into its queue before the call returns.
+        let result = unsafe { jb_audio_shim_play(samples.as_ptr(), samples.len() as u32, sample_rate) };
+        if result != 0 {
+            log::warn!("audio output is not available; the file is not played");
+        }
+    }
+
+    fn stop(&self) {
+        unsafe { jb_audio_shim_stop() };
+    }
 }
 
 fn lvgl_tick(task_id: workq::TaskId) {
@@ -178,6 +198,7 @@ pub extern "C" fn rust_event_loop(argc: i32, argv: *const *const c_char) {
     );
 
     jetbeep_core::init(fs_root.as_deref());
+    jetbeep_core::audio_desktop::set_audio_sink(Box::new(SdlAudioSink));
     if let Some(root) = fs_root.as_deref() {
         jetbeep_core::lvgl_fs_driver::init(root, None);
     }
